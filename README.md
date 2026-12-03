@@ -57,7 +57,13 @@ alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"LOCAL SURICATA EXPLO
 alert http $EXTERNAL_NET any -> $HOME_NET $HTTP_PORTS (msg:"LOCAL SURICATA EXPLOIT Next.js Middleware Authorization Bypass x-middleware-subrequest Header (CVE-2025-29927)"; flow:established,to_server; http.header; content:"x-middleware-subrequest|3a|"; nocase; fast_pattern; content:"middleware:middleware"; nocase; reference:cve,2025-29927; classtype:attempted-admin; sid:1000016; rev:1;)
 
 # 12. Apache ActiveMQ OpenWire Deserialization RCE Probe (CVE-2023-46604)
-alert tcp $EXTERNAL_NET any -> $HOME_NET 61616 (msg:"LOCAL SURICATA EXPLOIT Apache ActiveMQ OpenWire Deserialization RCE (CVE-2023-46604)"; flow:established,to_server; content:"|00 00 00 00|"; depth:4; content:"ClassPathXmlApplicationContext"; nocase; distance:0; reference:cve,2023-46604; classtype:attempted-admin; sid:1000017; rev:1;)
+alert tcp $EXTERNAL_NET any -> $HOME_NET 61616 (msg:"LOCAL SURICATA EXPLOIT Apache ActiveMQ OpenWire Deserialization RCE (CVE-2023-46604)"; flow:established,to_server; content:"|00 00 00 00|"; depth:4; content:"ClassPathXmlApplicationContext"; nocase; distance:0; reference:cve,2023-46604; classtype:attempted-admin; 
+
+# 13. Kubernetes ingress-nginx Admission Controller Config Injection RCE (CVE-2025-1974)
+# The unauthenticated validating admission webhook (TCP/8443, path /validate) deserializes a
+# client-supplied AdmissionReview. A malicious Ingress carrying a configuration-snippet
+# annotation is injected into the running controller config and later executed as code.
+alert http $EXTERNAL_NET any -> $HOME_NET 8443 (msg:"LOCAL SURICATA EXPLOIT Kubernetes ingress-nginx Admission Controller Config Injection (CVE-2025-1974)"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/validate"; http.request_body; content:"AdmissionReview"; nocase; content:"configuration-snippet"; nocase; distance:0; reference:cve,2025-1974; reference:url,nvd.nist.gov/vuln/detail/CVE-2025-1974; classtype:attempted-admin; sid:1000018; rev:1;),
 ```
 
 The two newest signatures target exploitation chains that dominated 2025 disclosure feeds. `sid:1000016` keys on the `x-middleware-subrequest` header that Next.js mistakenly trusts from external clients — repeating the internal middleware stack string (`middleware:middleware:...`) short-circuits the auth chain and exposes protected routes. `sid:1000017` is a raw TCP signature on the OpenWire broker port `61616`, matching the `ClassPathXmlApplicationContext` gadget class pulled in by the `BaseDataStreamMarshaller` payload rather than relying on a URI buffer.
